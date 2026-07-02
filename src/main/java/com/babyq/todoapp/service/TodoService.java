@@ -2,52 +2,51 @@ package com.babyq.todoapp.service;
 
 import com.babyq.todoapp.dto.TodoRequest;
 import com.babyq.todoapp.dto.TodoResponse;
+import com.babyq.todoapp.entity.Todo;
+import com.babyq.todoapp.repository.TodoRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class TodoService {
 
-    private final List<TodoResponse> todos = new ArrayList<>();
-    private Long nextId = 3L;
+    private final TodoRepository todoRepository;
 
-    public TodoService() {
-        todos.add(new TodoResponse(1L, "Spring勉強"));
-        todos.add(new TodoResponse(2L, "Vue勉強"));
+    public TodoService(TodoRepository todoRepository) {
+        this.todoRepository = todoRepository;
     }
 
     public List<TodoResponse> getTodos() {
-        return todos;
+        return todoRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     public TodoResponse getTodo(Long id) {
-        return todos.stream()
-                .filter(todo -> todo.getId().equals(id))
-                .findFirst()
+        Todo todo = todoRepository.findById(id)
                 .orElseThrow();
+        return toResponse(todo);
     }
 
     public TodoResponse createTodo(TodoRequest request) {
-        TodoResponse todo = new TodoResponse(nextId, request.getTitle());
-        todos.add(todo);
-        nextId++;
-        return todo;
+        Todo todo = todoRepository.save(new Todo(request.getTitle()));
+        return toResponse(todo);
     }
 
     public TodoResponse updateTodo(Long id, TodoRequest request) {
-        TodoResponse todo = getTodo(id);
-        todos.remove(todo);
-
-        TodoResponse updatedTodo = new TodoResponse(id, request.getTitle());
-        todos.add(updatedTodo);
-
-        return updatedTodo;
+        Todo todo = todoRepository.findById(id)
+                .orElseThrow();
+        todo.updateTitle(request.getTitle());
+        Todo updatedTodo = todoRepository.save(todo);
+        return toResponse(updatedTodo);
     }
 
     public void deleteTodo(Long id) {
-        TodoResponse todo = getTodo(id);
-        todos.remove(todo);
+        todoRepository.deleteById(id);
+    }
+
+    private TodoResponse toResponse(Todo todo) {
+        return new TodoResponse(todo.getId(), todo.getTitle());
     }
 }
